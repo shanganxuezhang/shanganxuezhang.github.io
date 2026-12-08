@@ -544,35 +544,42 @@ function drawScoreCard(res) {
       ' · 英语 ' + Math.round(res.subs[1].c / res.subs[1].t * 150)
     : res.subs[0].name + '折算 ' + Math.round(res.subs[0].c / res.subs[0].t * 150) + ' / 150';
   g.font = '400 29px ' + F; g.fillStyle = '#565656';
-  g.fillText(convTxt, W / 2, 404);
+  g.fillText(convTxt, W / 2, 392);
+
+  /* 作答完整度：没答完必须让看的人知道，否则像真实水平 */
+  var incomplete = res.answered < res.total;
+  g.font = '400 23px ' + F;
+  g.fillStyle = incomplete ? '#D97706' : '#9B9B9B';
+  g.fillText('已答 ' + res.answered + ' / ' + res.total + ' 题 · 用时 ' +
+    Math.floor(res.elapsed / 60) + ' 分', W / 2, 428);
 
   /* 分隔线 */
   g.strokeStyle = '#EEEEEE'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(76, 444); g.lineTo(W - 76, 444); g.stroke();
+  g.beginPath(); g.moveTo(76, 462); g.lineTo(W - 76, 462); g.stroke();
 
   /* 分科卡 */
   var n = res.subs.length;
   var cw = n === 2 ? (W - 152 - 24) / 2 : (W - 152);
   res.subs.forEach(function (s, i) {
     var x = 76 + i * (cw + 24);
-    g.fillStyle = '#FAFAFA'; rr(x, 464, cw, 152, 18); g.fill();
+    g.fillStyle = '#FAFAFA'; rr(x, 480, cw, 148, 18); g.fill();
     g.textAlign = 'center';
     g.font = '400 27px ' + F; g.fillStyle = '#9B9B9B';
-    g.fillText(s.name, x + cw / 2, 502);
+    g.fillText(s.name, x + cw / 2, 516);
     g.font = '700 46px ' + F; g.fillStyle = '#1A1A1A';
     var st = s.c + ' / ' + s.t;
-    g.fillText(st, x + cw / 2, 557);
+    g.fillText(st, x + cw / 2, 568);
     g.font = '400 25px ' + F; g.fillStyle = '#565656';
-    g.fillText('正确率 ' + pct(s.c / s.t) + '%', x + cw / 2, 594);
+    g.fillText('正确率 ' + pct(s.c / s.t) + '%', x + cw / 2, 603);
   });
 
   /* 四层 */
   g.textAlign = 'left';
   g.font = '600 27px ' + F; g.fillStyle = '#9B9B9B';
-  g.fillText('四层正确率', 76, 664);
+  g.fillText('四层正确率', 76, 668);
 
   var LV = [['L1', '基础层'], ['L2', '高中层'], ['L3', '大一层'], ['L4', '考纲层']];
-  var rowY = 706;
+  var rowY = 708;
   LV.forEach(function (k) {
     var votes = [];
     res.subs.forEach(function (s) { if (s.lv[k[0]]) votes.push({ c: s.lv[k[0]].c, t: s.lv[k[0]].t }); });
@@ -594,7 +601,7 @@ function drawScoreCard(res) {
     g.textAlign = 'right';
     g.font = '600 28px ' + F; g.fillStyle = color;
     g.fillText(p + '%', W - 76, rowY);
-    rowY += 62;
+    rowY += 60;
   });
 
   /* 诊断一句话 */
@@ -605,11 +612,11 @@ function drawScoreCard(res) {
   var body = verds[mi].text;
 
   g.strokeStyle = '#FFD9BE'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(76, 938); g.lineTo(W - 76, 938); g.stroke();
+  g.beginPath(); g.moveTo(76, 932); g.lineTo(W - 76, 932); g.stroke();
 
   g.textAlign = 'left';
   g.font = '700 31px ' + F; g.fillStyle = '#E25C00';
-  g.fillText('诊断：' + headLine, 76, 980);
+  g.fillText('诊断：' + headLine, 76, 974);
 
   g.font = '400 28px ' + F; g.fillStyle = '#565656';
   var allLines = wrap(body, W - 152, '400 28px ' + F);
@@ -620,33 +627,33 @@ function drawScoreCard(res) {
     lines = lines.slice(0, 2);
     lines[1] = lines[1].replace(/[。，、；：！？]$/, '') + '…';
   }
-  lines.forEach(function (L, i) { g.fillText(L, 76, 1022 + i * 40); });
+  lines.forEach(function (L, i) { g.fillText(L, 76, 1016 + i * 40); });
 
   /* 扫码区：二维码 + 行动号召 */
   g.strokeStyle = '#FFD9BE'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(76, 1154); g.lineTo(W - 76, 1154); g.stroke();
+  g.beginPath(); g.moveTo(76, 1140); g.lineTo(W - 76, 1140); g.stroke();
 
   var TX = 76;
   if (QR_READY) {
     g.fillStyle = '#FFFFFF';
-    rr(76, 1174, 196, 196, 22); g.fill();
+    rr(76, 1160, 196, 196, 22); g.fill();
     g.strokeStyle = '#FFE0C8'; g.lineWidth = 2; g.stroke();
     var sm = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = false;          // 336→168 是整数倍，硬边不糊
-    g.drawImage(QR_IMG, 90, 1188, 168, 168);
+    g.drawImage(QR_IMG, 90, 1174, 168, 168);
     g.imageSmoothingEnabled = sm;
     TX = 302;
   }
 
   g.textAlign = 'left';
   g.font = '700 30px ' + F; g.fillStyle = '#1A1A1A';
-  g.fillText('想按你的时间排一份补漏计划？', TX, 1218);
+  g.fillText('想按你的时间排一份补漏计划？', TX, 1204);
   g.font = '400 25px ' + F; g.fillStyle = '#565656';
-  g.fillText('扫码加我，把报告编号发来', TX, 1258);
+  g.fillText('扫码加我，把报告编号发来', TX, 1244);
   g.font = '400 23px ' + F; g.fillStyle = '#9B9B9B';
-  g.fillText('尚岸学长 · 微信 ' + WX_ID, TX, 1296);
+  g.fillText('尚岸学长 · 微信 ' + WX_ID, TX, 1282);
   g.font = '400 22px ' + F; g.fillStyle = '#ADADAD';
-  g.fillText('报告 ' + res.code, TX, 1332);
+  g.fillText('报告 ' + res.code, TX, 1318);
 
   return cv;
 }
