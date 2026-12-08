@@ -289,6 +289,27 @@ svg.radar { width: 100%; max-width: 340px; height: auto; }
 
 .more-wrong { width: 100%; margin-top: 8px; }
 
+
+/* 成绩卡 */
+.btn.card-btn {
+  width: 100%; margin-top: 18px; background: #fff; color: var(--o-d);
+  border: 1.5px solid var(--o); font-size: 15px;
+}
+.btn.card-btn:hover { background: var(--o-t); }
+
+.cardmask {
+  position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.82);
+  display: flex; align-items: center; justify-content: center;
+  padding: 18px; overflow-y: auto;
+}
+.cardbox { max-width: 360px; width: 100%; text-align: center; }
+.cardbox img { width: 100%; border-radius: 14px; display: block; box-shadow: 0 12px 44px rgba(0,0,0,.45); }
+.cardbtns { display: flex; gap: 10px; margin-top: 16px; }
+.cardbtns .btn { flex: 1; padding: 13px; font-size: 14.5px; }
+.cardbtns .btn.ghost { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); }
+.cardbtns .btn.ghost:hover { background: rgba(255,255,255,.22); }
+.cardhint { color: rgba(255,255,255,.66); font-size: 12.5px; margin-top: 12px; line-height: 1.6; }
+
 /* 规划块 */
 .plan { background: linear-gradient(160deg, #FFF9F3 0%, #FFF4EC 100%); border: 1px solid var(--o-line); }
 .plan .lead2 { font-size: 14px; line-height: 1.75; color: #7C2D12; margin: 0 0 14px; }

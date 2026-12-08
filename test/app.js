@@ -296,6 +296,7 @@ function renderReport(res) {
     : res.subs[0].name + '按 <b>150 分制</b>折算约 <b>' + conv[0] + '</b> 分') + '</div>';
   h += '<div class="conv" style="color:#9B9B9B;font-size:12.5px">答了 ' + res.answered + ' / ' + res.total + ' 题 · 用时 ' +
     Math.floor(res.elapsed / 60) + ' 分 ' + (res.elapsed % 60) + ' 秒</div>';
+  h += '<button class="btn card-btn" id="btnCard">生成我的成绩卡 · 可保存图片</button>';
   h += '</div>';
 
   /* 判定 */
@@ -445,6 +446,202 @@ function renderReport(res) {
   $('btnTop').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
   var cp = $('wxCopy');
   if (cp) cp.onclick = function () { copyText(WX_ID, cp); };
+  var bc = $('btnCard');
+  if (bc) bc.onclick = function () { openCard(res); };
+}
+
+/* ---------------- 成绩卡（Canvas 手绘，1080×1440） ---------------- */
+function drawScoreCard(res) {
+  var W = 1080, H = 1440;
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  var F = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,sans-serif';
+
+  function rr(x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  function wrap(text, maxW, font) {
+    g.font = font;
+    var lines = [], cur = '';
+    for (var i = 0; i < text.length; i++) {
+      var t = cur + text[i];
+      if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = text[i]; }
+      else cur = t;
+    }
+    if (cur) lines.push(cur);
+    // 孤立的标点（只剩"。"这种）并回上一行，别让它单独占一行
+    if (lines.length > 1 && /^[。，、；：！？…—）】」』]{1,2}$/.test(lines[lines.length - 1])) {
+      lines[lines.length - 2] += lines.pop();
+    }
+    return lines;
+  }
+
+  /* 背景 */
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#FFFFFF'); bg.addColorStop(.66, '#FFFFFF'); bg.addColorStop(1, '#FFF4EC');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#F97316'; g.fillRect(0, 0, W, 8);
+
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+
+  /* 顶部标签 */
+  var label = '江苏专转本 · 学业摸底';
+  g.font = '500 30px ' + F;
+  var lw = g.measureText(label).width + 68;
+  g.fillStyle = '#FFF4EC'; rr((W - lw) / 2, 86, lw, 64, 32); g.fill();
+  g.strokeStyle = '#FFD9BE'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#E25C00'; g.fillText(label, W / 2, 118);
+
+  /* 名字 */
+  if (res.name) {
+    g.font = '400 30px ' + F; g.fillStyle = '#9B9B9B';
+    g.fillText(res.name + '的摸底成绩', W / 2, 202);
+  }
+
+  /* 大分数 */
+  g.font = '800 200px ' + F;
+  var scoreTxt = String(res.score);
+  var sw = g.measureText(scoreTxt).width;
+  g.font = '600 52px ' + F;
+  var totalTxt = ' / ' + res.total;
+  var tw = g.measureText(totalTxt).width;
+  var sX = (W - sw - tw) / 2;
+  g.textAlign = 'left';
+  g.font = '800 200px ' + F; g.fillStyle = '#F97316';
+  g.fillText(scoreTxt, sX, 330);
+  g.font = '600 52px ' + F; g.fillStyle = '#B4B4B4';
+  g.fillText(totalTxt, sX + sw, 392);
+  g.textAlign = 'center';
+
+  /* 折算 */
+  var convTxt = res.subs.length === 2
+    ? '按专转本公共课 150 分制折算：数学 ' + Math.round(res.subs[0].c / res.subs[0].t * 150) +
+      ' · 英语 ' + Math.round(res.subs[1].c / res.subs[1].t * 150)
+    : res.subs[0].name + '折算 ' + Math.round(res.subs[0].c / res.subs[0].t * 150) + ' / 150';
+  g.font = '400 31px ' + F; g.fillStyle = '#565656';
+  g.fillText(convTxt, W / 2, 470);
+
+  /* 分隔线 */
+  g.strokeStyle = '#EEEEEE'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(76, 522); g.lineTo(W - 76, 522); g.stroke();
+
+  /* 分科卡 */
+  var n = res.subs.length;
+  var cw = n === 2 ? (W - 152 - 24) / 2 : (W - 152);
+  res.subs.forEach(function (s, i) {
+    var x = 76 + i * (cw + 24);
+    g.fillStyle = '#FAFAFA'; rr(x, 560, cw, 168, 18); g.fill();
+    g.textAlign = 'center';
+    g.font = '400 28px ' + F; g.fillStyle = '#9B9B9B';
+    g.fillText(s.name, x + cw / 2, 600);
+    g.font = '700 50px ' + F; g.fillStyle = '#1A1A1A';
+    var st = s.c + ' / ' + s.t;
+    g.fillText(st, x + cw / 2, 660);
+    g.font = '400 26px ' + F; g.fillStyle = '#565656';
+    g.fillText('正确率 ' + pct(s.c / s.t) + '%', x + cw / 2, 702);
+  });
+
+  /* 四层 */
+  g.textAlign = 'left';
+  g.font = '600 28px ' + F; g.fillStyle = '#9B9B9B';
+  g.fillText('四层正确率', 76, 782);
+
+  var LV = [['L1', '基础层'], ['L2', '高中层'], ['L3', '大一层'], ['L4', '考纲层']];
+  var rowY = 840;
+  LV.forEach(function (k) {
+    var votes = [];
+    res.subs.forEach(function (s) { if (s.lv[k[0]]) votes.push({ c: s.lv[k[0]].c, t: s.lv[k[0]].t }); });
+    if (!votes.length) return;
+    var cc = votes.reduce(function (a, b) { return a + b.c; }, 0);
+    var tt = votes.reduce(function (a, b) { return a + b.t; }, 0);
+    var p = pct(cc / tt);
+    var color = p < 50 ? '#EF4444' : (p < 75 ? '#F59E0B' : '#16A34A');
+
+    g.textAlign = 'left';
+    g.font = '400 29px ' + F; g.fillStyle = '#565656';
+    g.fillText(k[1], 76, rowY);
+
+    var bx = 210, bw = 700, bh = 16;
+    g.fillStyle = '#EEEEEE'; rr(bx, rowY - bh / 2, bw, bh, 8); g.fill();
+    if (p > 0) {
+      g.fillStyle = color; rr(bx, rowY - bh / 2, Math.max(bw * p / 100, bh), bh, 8); g.fill();
+    }
+    g.textAlign = 'right';
+    g.font = '600 29px ' + F; g.fillStyle = color;
+    g.fillText(p + '%', W - 76, rowY);
+    rowY += 74;
+  });
+
+  /* 诊断一句话 */
+  var verds = res.subs.map(subjectVerdict);
+  var mi = 0;
+  if (res.subs.length === 2) mi = (res.subs[0].c / res.subs[0].t) <= (res.subs[1].c / res.subs[1].t) ? 0 : 1;
+  var headLine = verds[mi].tag;
+  var body = verds[mi].text;
+
+  g.strokeStyle = '#FFD9BE'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(76, 1128); g.lineTo(W - 76, 1128); g.stroke();
+
+  g.textAlign = 'left';
+  g.font = '700 32px ' + F; g.fillStyle = '#E25C00';
+  g.fillText('诊断：' + headLine, 76, 1180);
+
+  g.font = '400 30px ' + F; g.fillStyle = '#565656';
+  var allLines = wrap(body, W - 152, '400 30px ' + F);
+  var lines = allLines.slice(0, 3);
+  if (allLines.length > 3) lines[2] = lines[2].slice(0, -1) + '…';
+  lines.forEach(function (L, i) { g.fillText(L, 76, 1228 + i * 44); });
+
+  /* 底部 */
+  g.fillStyle = '#F97316';
+  g.beginPath(); g.arc(76 + 9, 1392, 9, 0, Math.PI * 2); g.fill();
+  g.textAlign = 'left';
+  g.font = '600 28px ' + F; g.fillStyle = '#1A1A1A';
+  g.fillText('尚岸学长 · 学业摸底', 106, 1392);
+  g.font = '400 26px ' + F; g.fillStyle = '#9B9B9B';
+  g.textAlign = 'right';
+  g.fillText('微信 ' + WX_ID + '　·　报告 ' + res.code, W - 76, 1392);
+
+  return cv;
+}
+
+function openCard(res) {
+  var cv = drawScoreCard(res);
+  var url;
+  try { url = cv.toDataURL('image/png'); }
+  catch (e) { alert('生成图片失败，可能是浏览器限制：' + e.message); return; }
+
+  var mask = document.createElement('div');
+  mask.className = 'cardmask';
+  mask.innerHTML =
+    '<div class="cardbox">' +
+      '<img src="' + url + '" alt="学业摸底成绩卡">' +
+      '<div class="cardbtns">' +
+        '<button class="btn" id="btnSaveImg">保存图片</button>' +
+        '<button class="btn ghost" id="btnCloseCard">关闭</button>' +
+      '</div>' +
+      '<div class="cardhint">电脑上点「保存图片」直接下载；手机（尤其微信里）长按上图 → 保存到相册。</div>' +
+    '</div>';
+  document.body.appendChild(mask);
+
+  function close() { mask.remove(); }
+  mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+  mask.querySelector('#btnCloseCard').onclick = close;
+  mask.querySelector('#btnSaveImg').onclick = function () {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '学业摸底成绩卡_' + res.code + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
 }
 
 /* 模块 → 具体怎么补 */
@@ -486,7 +683,7 @@ function buildPlan(res, lossAll) {
   h += '<div class="ask"><div class="h">但这份规划还只是"框架"，要变成你自己的时间表，我还需要三件事：</div>' +
     '<ul><li>你哪年考（2027 届还是 2028 届）</li>' +
     '<li>什么专业大类（决定考高数还是语文，也决定专业课怎么配）</li>' +
-    '<li>每周大概能挤出几个小时（在职备考和在校备考完全不一样）</li></ul></div>';
+    '<li>每周大概能挤出几个小时（大三有没有实习、课多课少，差别很大）</li></ul></div>';
 
   h += '<p class="lead2" style="margin-bottom:12px">这三件事一定，我就能给你排出：<b>到考试前每个月该干什么</b>、' +
     '<b>目标院校定在哪一档</b>（省控线之上多少分才稳）、<b>专业课什么时候开始准备不晚</b>。' +
