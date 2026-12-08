@@ -289,7 +289,7 @@ function renderReport(res) {
 
   /* ① 分数 */
   h += '<div class="rep-hero">';
-  h += '<div class="k">' + (res.name ? esc(res.name) + ' 的' : '你的') + '学业摸底结果</div>';
+  h += '<div class="k">' + (res.name ? esc(res.name) + '的' : '你的') + '学业摸底结果</div>';
   h += '<div class="score-big">' + res.score + '<small> / ' + res.total + '</small></div>';
   h += '<div class="conv">' + (res.subs.length === 2
     ? '按专转本公共课 <b>150 分制</b>折算：数学约 <b>' + conv[0] + '</b> 分，英语约 <b>' + conv[1] + '</b> 分（合计 ' + convSum + ' / 300）'
@@ -309,7 +309,11 @@ function renderReport(res) {
       '<div class="d" style="color:#7F1D1D">你一道题都没答就交卷了，下面的分层正确率全是 0%，诊断也就没意义。' +
       '回去把题做一遍再来 —— 不会的题可以随便选一个，但<b>至少要让系统看到你答到哪一题</b>。</div></div>';
   }
-  h += '<div class="verdict"><div class="t">诊断结论 · ' + res.subs[mainIdx].name + '是当前短板</div>' +
+  var bothGood = res.subs.every(function (x) { return x.c / x.t >= 0.7; });
+  var headTxt = (res.subs.length === 2 && bothGood)
+    ? '诊断结论 · 两科都稳，可以冲真题了'
+    : '诊断结论 · ' + res.subs[mainIdx].name + '是当前短板';
+  h += '<div class="verdict"><div class="t">' + headTxt + '</div>' +
     '<div class="d"><b>' + verds[mainIdx].tag + '。</b>' + verds[mainIdx].text + '</div></div>';
   h += '<div class="verdict" style="background:#fff;border-color:#EEEEEE"><div class="t" style="color:#565656">整体判断</div>' +
     '<div class="d" style="color:#1A1A1A">' + overallVerdict(res) + '</div></div>';
