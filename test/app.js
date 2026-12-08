@@ -8,6 +8,24 @@ var LIMIT = 90 * 60;                 // 90 分钟，到点不强制交卷
 var K_STATE = 'ss_test_state_v1';
 var K_REPORT = 'ss_test_report_v1';
 
+/* 微信二维码：页面一进来就预载，成绩卡绘制时直接同步用。
+   同源加载不会污染 canvas，toDataURL 正常。没加载好就退化成纯文字（不影响出图）。 */
+var QR_IMG = new Image();
+var QR_READY = false;
+var QR_WAITERS = [];
+QR_IMG.onload = function () {
+  QR_READY = true;
+  QR_WAITERS.splice(0).forEach(function (f) { try { f(); } catch (e) {} });
+};
+QR_IMG.onerror = function () { QR_WAITERS.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); };
+QR_IMG.src = 'assets/qr.png';
+
+function whenQR(cb) {
+  if (QR_READY) return cb();
+  QR_WAITERS.push(cb);
+  setTimeout(function () { if (!QR_READY) cb(); }, 3000);   // 兜底：3 秒还没好就先出图
+}
+
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -251,14 +269,14 @@ function subjectVerdict(s) {
       [L2 < 0.45, '高中断层', '基础运算没问题，但高中函数、三角、数列这块是断的。专转本的高数全靠这三样撑着，跳过它们去学极限会很痛苦。'],
       [L3 < 0.45, '大一没跟上', '高中底子还在，但极限和求导没真正学进去。这是专转本分值最大的一块，也是最能短期见效的一块 —— 集中两周攻下来，分数会有明显变化。'],
       [L4 < 0.45, '考纲不熟', '极限和导数你摸到门了，卡在积分和应用。说明公式会背，但没练过成套的计算 —— 缺的是手上的熟练度，不是理解。'],
-      [true, '可以直接上真题', '四层都过了，基础、高中、大一、考纲都没有明显缺口。接下来不用再补知识点，练套卷速度和计算准确率就行。']
+      [true, '可以直接上真题', '四层都没触发断层，知识点不用再系统补了。接下来练套卷节奏和计算准确率，把考纲层（积分和应用）最后那点分磨上去。']
     ],
     en: [
       [L1 < 0.55, '语法地基不稳', '时态、主谓一致、介词搭配这些最基础的东西还在丢分。这类题不用读懂文章就能拿分，是英语里最好捡的分，先把它们捡回来。'],
       [L2 < 0.45, '从句和非谓语是坎', '简单句没问题，一到从句、非谓语、虚拟语气就开始猜。这两块是专转本英语的分水岭，过了这一关，阅读和翻译会跟着好起来。'],
       [L3 < 0.45, '单词和搭配拖后腿', '语法框架有了，但词汇量和固定搭配跟不上 —— 句子能读个大概，选项选不准。这个只能靠每天固定投入，没有捷径。'],
       [L4 < 0.45, '长文章读不动', '单句没问题，一遇到成篇阅读就乱。缺的不是词汇，是"先看题干、回原文定位"的方法和耐心。'],
-      [true, '整体过关', '各层都没有明显缺口，接下来练的是速度和真题手感，不用再补基础。']
+      [true, '整体过关', '各层都过了线，基础语法和词汇不用再补。接下来练阅读速度和真题手感，掉分的地方做题时自己记下来。']
     ]
   };
   var arr = M[s.key];
@@ -493,31 +511,31 @@ function drawScoreCard(res) {
 
   /* 顶部标签 */
   var label = '江苏专转本 · 学业摸底';
-  g.font = '500 30px ' + F;
-  var lw = g.measureText(label).width + 68;
-  g.fillStyle = '#FFF4EC'; rr((W - lw) / 2, 86, lw, 64, 32); g.fill();
+  g.font = '500 28px ' + F;
+  var lw = g.measureText(label).width + 64;
+  g.fillStyle = '#FFF4EC'; rr((W - lw) / 2, 60, lw, 58, 29); g.fill();
   g.strokeStyle = '#FFD9BE'; g.lineWidth = 2; g.stroke();
-  g.fillStyle = '#E25C00'; g.fillText(label, W / 2, 118);
+  g.fillStyle = '#E25C00'; g.fillText(label, W / 2, 89);
 
   /* 名字 */
   if (res.name) {
-    g.font = '400 30px ' + F; g.fillStyle = '#9B9B9B';
-    g.fillText(res.name + '的摸底成绩', W / 2, 202);
+    g.font = '400 28px ' + F; g.fillStyle = '#9B9B9B';
+    g.fillText(res.name + '的摸底成绩', W / 2, 162);
   }
 
   /* 大分数 */
-  g.font = '800 200px ' + F;
+  g.font = '800 168px ' + F;
   var scoreTxt = String(res.score);
   var sw = g.measureText(scoreTxt).width;
-  g.font = '600 52px ' + F;
+  g.font = '600 46px ' + F;
   var totalTxt = ' / ' + res.total;
   var tw = g.measureText(totalTxt).width;
   var sX = (W - sw - tw) / 2;
   g.textAlign = 'left';
-  g.font = '800 200px ' + F; g.fillStyle = '#F97316';
-  g.fillText(scoreTxt, sX, 330);
-  g.font = '600 52px ' + F; g.fillStyle = '#B4B4B4';
-  g.fillText(totalTxt, sX + sw, 392);
+  g.font = '800 168px ' + F; g.fillStyle = '#F97316';
+  g.fillText(scoreTxt, sX, 294);
+  g.font = '600 46px ' + F; g.fillStyle = '#B4B4B4';
+  g.fillText(totalTxt, sX + sw, 344);
   g.textAlign = 'center';
 
   /* 折算 */
@@ -525,36 +543,36 @@ function drawScoreCard(res) {
     ? '按专转本公共课 150 分制折算：数学 ' + Math.round(res.subs[0].c / res.subs[0].t * 150) +
       ' · 英语 ' + Math.round(res.subs[1].c / res.subs[1].t * 150)
     : res.subs[0].name + '折算 ' + Math.round(res.subs[0].c / res.subs[0].t * 150) + ' / 150';
-  g.font = '400 31px ' + F; g.fillStyle = '#565656';
-  g.fillText(convTxt, W / 2, 470);
+  g.font = '400 29px ' + F; g.fillStyle = '#565656';
+  g.fillText(convTxt, W / 2, 404);
 
   /* 分隔线 */
   g.strokeStyle = '#EEEEEE'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(76, 522); g.lineTo(W - 76, 522); g.stroke();
+  g.beginPath(); g.moveTo(76, 444); g.lineTo(W - 76, 444); g.stroke();
 
   /* 分科卡 */
   var n = res.subs.length;
   var cw = n === 2 ? (W - 152 - 24) / 2 : (W - 152);
   res.subs.forEach(function (s, i) {
     var x = 76 + i * (cw + 24);
-    g.fillStyle = '#FAFAFA'; rr(x, 560, cw, 168, 18); g.fill();
+    g.fillStyle = '#FAFAFA'; rr(x, 464, cw, 152, 18); g.fill();
     g.textAlign = 'center';
-    g.font = '400 28px ' + F; g.fillStyle = '#9B9B9B';
-    g.fillText(s.name, x + cw / 2, 600);
-    g.font = '700 50px ' + F; g.fillStyle = '#1A1A1A';
+    g.font = '400 27px ' + F; g.fillStyle = '#9B9B9B';
+    g.fillText(s.name, x + cw / 2, 502);
+    g.font = '700 46px ' + F; g.fillStyle = '#1A1A1A';
     var st = s.c + ' / ' + s.t;
-    g.fillText(st, x + cw / 2, 660);
-    g.font = '400 26px ' + F; g.fillStyle = '#565656';
-    g.fillText('正确率 ' + pct(s.c / s.t) + '%', x + cw / 2, 702);
+    g.fillText(st, x + cw / 2, 557);
+    g.font = '400 25px ' + F; g.fillStyle = '#565656';
+    g.fillText('正确率 ' + pct(s.c / s.t) + '%', x + cw / 2, 594);
   });
 
   /* 四层 */
   g.textAlign = 'left';
-  g.font = '600 28px ' + F; g.fillStyle = '#9B9B9B';
-  g.fillText('四层正确率', 76, 782);
+  g.font = '600 27px ' + F; g.fillStyle = '#9B9B9B';
+  g.fillText('四层正确率', 76, 664);
 
   var LV = [['L1', '基础层'], ['L2', '高中层'], ['L3', '大一层'], ['L4', '考纲层']];
-  var rowY = 840;
+  var rowY = 706;
   LV.forEach(function (k) {
     var votes = [];
     res.subs.forEach(function (s) { if (s.lv[k[0]]) votes.push({ c: s.lv[k[0]].c, t: s.lv[k[0]].t }); });
@@ -565,18 +583,18 @@ function drawScoreCard(res) {
     var color = p < 50 ? '#EF4444' : (p < 75 ? '#F59E0B' : '#16A34A');
 
     g.textAlign = 'left';
-    g.font = '400 29px ' + F; g.fillStyle = '#565656';
+    g.font = '400 28px ' + F; g.fillStyle = '#565656';
     g.fillText(k[1], 76, rowY);
 
-    var bx = 210, bw = 700, bh = 16;
+    var bx = 210, bw = 700, bh = 15;
     g.fillStyle = '#EEEEEE'; rr(bx, rowY - bh / 2, bw, bh, 8); g.fill();
     if (p > 0) {
       g.fillStyle = color; rr(bx, rowY - bh / 2, Math.max(bw * p / 100, bh), bh, 8); g.fill();
     }
     g.textAlign = 'right';
-    g.font = '600 29px ' + F; g.fillStyle = color;
+    g.font = '600 28px ' + F; g.fillStyle = color;
     g.fillText(p + '%', W - 76, rowY);
-    rowY += 74;
+    rowY += 62;
   });
 
   /* 诊断一句话 */
@@ -587,32 +605,57 @@ function drawScoreCard(res) {
   var body = verds[mi].text;
 
   g.strokeStyle = '#FFD9BE'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(76, 1128); g.lineTo(W - 76, 1128); g.stroke();
+  g.beginPath(); g.moveTo(76, 938); g.lineTo(W - 76, 938); g.stroke();
 
   g.textAlign = 'left';
-  g.font = '700 32px ' + F; g.fillStyle = '#E25C00';
-  g.fillText('诊断：' + headLine, 76, 1180);
+  g.font = '700 31px ' + F; g.fillStyle = '#E25C00';
+  g.fillText('诊断：' + headLine, 76, 980);
 
-  g.font = '400 30px ' + F; g.fillStyle = '#565656';
-  var allLines = wrap(body, W - 152, '400 30px ' + F);
+  g.font = '400 28px ' + F; g.fillStyle = '#565656';
+  var allLines = wrap(body, W - 152, '400 28px ' + F);
   var lines = allLines.slice(0, 3);
   if (allLines.length > 3) lines[2] = lines[2].slice(0, -1) + '…';
-  lines.forEach(function (L, i) { g.fillText(L, 76, 1228 + i * 44); });
+  // 末行只剩两三个字（比如"来。"）很难看，直接省掉并在上一行收省略号
+  if (lines.length === 3 && lines[2].replace(/[。，、；：！？]/g, '').length < 6) {
+    lines = lines.slice(0, 2);
+    lines[1] = lines[1].replace(/[。，、；：！？]$/, '') + '…';
+  }
+  lines.forEach(function (L, i) { g.fillText(L, 76, 1022 + i * 40); });
 
-  /* 底部 */
-  g.fillStyle = '#F97316';
-  g.beginPath(); g.arc(76 + 9, 1392, 9, 0, Math.PI * 2); g.fill();
+  /* 扫码区：二维码 + 行动号召 */
+  g.strokeStyle = '#FFD9BE'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(76, 1154); g.lineTo(W - 76, 1154); g.stroke();
+
+  var TX = 76;
+  if (QR_READY) {
+    g.fillStyle = '#FFFFFF';
+    rr(76, 1174, 196, 196, 22); g.fill();
+    g.strokeStyle = '#FFE0C8'; g.lineWidth = 2; g.stroke();
+    var sm = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = false;          // 336→168 是整数倍，硬边不糊
+    g.drawImage(QR_IMG, 90, 1188, 168, 168);
+    g.imageSmoothingEnabled = sm;
+    TX = 302;
+  }
+
   g.textAlign = 'left';
-  g.font = '600 28px ' + F; g.fillStyle = '#1A1A1A';
-  g.fillText('尚岸学长 · 学业摸底', 106, 1392);
-  g.font = '400 26px ' + F; g.fillStyle = '#9B9B9B';
-  g.textAlign = 'right';
-  g.fillText('微信 ' + WX_ID + '　·　报告 ' + res.code, W - 76, 1392);
+  g.font = '700 30px ' + F; g.fillStyle = '#1A1A1A';
+  g.fillText('想按你的时间排一份补漏计划？', TX, 1218);
+  g.font = '400 25px ' + F; g.fillStyle = '#565656';
+  g.fillText('扫码加我，把报告编号发来', TX, 1258);
+  g.font = '400 23px ' + F; g.fillStyle = '#9B9B9B';
+  g.fillText('尚岸学长 · 微信 ' + WX_ID, TX, 1296);
+  g.font = '400 22px ' + F; g.fillStyle = '#ADADAD';
+  g.fillText('报告 ' + res.code, TX, 1332);
 
   return cv;
 }
 
 function openCard(res) {
+  whenQR(function () { renderCardModal(res); });
+}
+
+function renderCardModal(res) {
   var cv = drawScoreCard(res);
   var url;
   try { url = cv.toDataURL('image/png'); }
@@ -692,6 +735,8 @@ function buildPlan(res, lossAll) {
   h += '<div class="wxbox"><div><div class="lbl">加我微信，把这三句发我</div>' +
     '<div class="id">' + WX_ID + '</div></div>' +
     '<button class="cp" id="wxCopy">复制</button></div>';
+  h += '<div class="qrline"><img src="assets/qr.png" alt="微信二维码" loading="lazy">' +
+    '<div><div class="qt">或者直接扫码加</div><div class="qs">手机长按二维码也能识别</div></div></div>';
   h += '<div class="hintline" style="margin-top:10px">发的时候带上报告编号就行，我能看到你这份卷子的全部错题结构，不用你复述。</div>';
 
   h += '</div>';
