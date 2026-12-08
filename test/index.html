@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>江苏专转本 · 学业摸底测试 100 题｜尚岸学长</title>
+<meta name="description" content="江苏专转本学业摸底：数学 50 题 + 英语 50 题，从初中基础到专转本考纲四层递进，100 题摸清你的真实水平，做完立刻出得分、模块雷达、错题解析和分层的提分建议。">
+<meta name="theme-color" content="#F97316">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../"><span class="mark">尚</span>尚岸学长<span class="sub">· 学业摸底</span></a>
+  </div>
+</div>
+
+<!-- ============ 封面 ============ -->
+<section id="v-start">
+  <div class="wrap">
+    <div class="hero">
+      <span class="eyebrow">江苏专转本 · 个人学业摸底</span>
+      <h1>100 道题，<br>摸清你现在<span class="o">到底什么水平</span></h1>
+      <p class="lead">数学 50 题 + 英语 50 题，从初中基础一直测到专转本考纲。</p>
+      <p class="lead">做完立刻出<b>得分、四层诊断、模块雷达和错题解析</b>，每题都带答案。</p>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><div class="k">题量</div><div class="v">100<small>题（数学 / 英语各 50）</small></div></div>
+      <div class="fact"><div class="k">用时</div><div class="v">约 80<small>分钟</small></div></div>
+      <div class="fact"><div class="k">题型</div><div class="v">单选<small>四选一，不会就跳过</small></div></div>
+      <div class="fact"><div class="k">难度</div><div class="v">四层<small>由浅到深</small></div></div>
+    </div>
+
+    <div class="notice">
+      <b>这不是考试，是体检。</b>可以随时暂停，关掉页面再打开会回到你上次的进度；不会的题直接跳过，跳过的题也会告诉我你的水平在哪 —— <b>蒙对反而让诊断失准</b>。
+    </div>
+
+    <div style="margin-top:26px">
+      <div class="field">
+        <label>怎么称呼你（不填也行）</label>
+        <input class="input" id="fName" maxlength="12" placeholder="比如：小陈" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>测哪几科</label>
+        <div class="seg" id="fMode">
+          <button data-m="all" class="on">两科都测<br><small>100 题</small></button>
+          <button data-m="math">只测数学<br><small>50 题</small></button>
+          <button data-m="en">只测英语<br><small>50 题</small></button>
+        </div>
+        <div class="hintline">建议两科都测 —— 只看一科，判断容易偏。</div>
+      </div>
+      <button class="btn big" id="btnStart">开始摸底</button>
+      <div class="hintline" style="text-align:center">
+        限时 90 分钟，<b>到时间不会强制交卷</b>，可以做完再交。不用注册，不收集手机号。
+      </div>
+      <div class="hintline" style="text-align:center;margin-top:16px">
+        <a href="#" id="lnkLast" class="hide">→ 查看我上一次的报告</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 答题 ============ -->
+<section id="v-quiz" class="hide">
+  <div class="qbar">
+    <div class="qbar-in">
+      <span class="now" id="qSubj"></span>
+      <span id="qProg"></span>
+      <span class="spacer"></span>
+      <span class="timer" id="qTimer">90:00</span>
+      <button class="btn-link" id="btnSubmitTop">交卷</button>
+    </div>
+  </div>
+  <div class="progress"><i id="progBar"></i></div>
+
+  <div class="qwrap">
+    <div class="qhead">
+      <span class="qno" id="qNo"></span>
+      <span class="pill" id="qLv"></span>
+      <span class="pill" id="qMod"></span>
+    </div>
+    <div class="qtext" id="qText"></div>
+    <div class="opts" id="qOpts"></div>
+  </div>
+
+  <div class="qfoot">
+    <div class="qfoot-in">
+      <button class="btn ghost" id="btnPrev">上一题</button>
+      <div class="mid">
+        <button class="btn ghost" id="btnMark">标记</button>
+        <button class="btn ghost" id="btnSheet">答题卡</button>
+      </div>
+      <button class="btn" id="btnNext">下一题</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 报告 ============ -->
+<section id="v-report" class="hide">
+  <div class="wrap" id="repBody"></div>
+</section>
+
+<!-- ============ 答题卡抽屉 ============ -->
+<div class="sheet-mask" id="mask"></div>
+<div class="sheet" id="sheet">
+  <h3>答题卡</h3>
+  <div class="legend">
+    <span><i style="background:#FFF4EC;border:1px solid #FFD9BE"></i>已答</span>
+    <span><i style="background:#fff;border:1px solid #EEE"></i>未答</span>
+    <span><i style="background:#fff;border:1px solid #EEE;box-shadow:inset 0 0 0 2px #FBBF24"></i>已标记</span>
+    <span><i style="background:#F97316"></i>当前</span>
+  </div>
+  <div class="grid" id="sheetGrid"></div>
+  <button class="btn big" id="btnSubmitSheet">交卷看报告</button>
+</div>
+
+<script src="bank-math.js"></script>
+<script src="bank-en.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
