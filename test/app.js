@@ -550,8 +550,9 @@ function drawScoreCard(res) {
   var incomplete = res.answered < res.total;
   g.font = '400 23px ' + F;
   g.fillStyle = incomplete ? '#D97706' : '#9B9B9B';
-  g.fillText('已答 ' + res.answered + ' / ' + res.total + ' 题 · 用时 ' +
-    Math.floor(res.elapsed / 60) + ' 分', W / 2, 428);
+  var mins = Math.floor(res.elapsed / 60);
+  g.fillText('已答 ' + res.answered + ' / ' + res.total + ' 题 · ' +
+    (mins < 1 ? '用时不到 1 分钟' : '用时 ' + mins + ' 分'), W / 2, 428);
 
   /* 分隔线 */
   g.strokeStyle = '#EEEEEE'; g.lineWidth = 2;
